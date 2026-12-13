@@ -726,7 +726,8 @@
       if (n === 1) L.push({ min: 50, max: 130, set: frames });
       else if (n === 2) L.push({ min: 50, max: 90, set: frames });
       else if (n === 3) {
-        L.push({ min: 50, max: 90, set: function (h) {   /* العليا بالعرض بارتفاع h، والسفليان متجاورتان بـ٨٠٪ منه */
+        /* الحد الادنى ٦٣ مم للعليا فلا تنزل السفليان عن ٥٠ مم (معاينة ١٥٠: صفان ٥٩/٤٧ اقصر صورا من صف واحد ٦٠) */
+        L.push({ min: 63, max: 90, set: function (h) {   /* العليا بالعرض بارتفاع h، والسفليان متجاورتان بـ٨٠٪ منه */
           g.classList.add('stack');
           ims.forEach(function (im, i) {
             im.style.height = (i ? h * 0.8 : h) + 'px';

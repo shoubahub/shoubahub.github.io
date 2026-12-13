@@ -706,10 +706,42 @@
       cur.classList.remove('pp-tight');
       return false;
     }
+    /* ⚠ صور الفعالية لا تفارق تقريرها لفيض (2026-12-13، رصد المستخدم: «الصور في صفحة ثانية رغم ان التقرير قصير»):
+       ارتفاعها ثابت (١٣٠ مم للواحدة ونحو ١٥٠ للاثنتين والثلاث)، فكان سطر زائد في النبذة ينقلها كلها الى صفحة ثانية
+       ويبقى نصف الاولى فارغا. فقبل النقل تصغر الصور معا خطوة خطوة حتى تتسع، الى ٥٠ مم للصورة (قرار المستخدم: خيار ١)،
+       ولا تقص. فان لم تتسع بالحد الادنى انتقلت بحجمها الكامل كما كانت */
+    var SHOT_MIN = 50 * PX_MM;
+    function shrinkShots(n) {
+      var g = n && n.querySelector ? n.querySelector('.pp-shots') : null;
+      if (!g) return false;
+      if (!over()) return true;
+      var items = [];
+      [].forEach.call(g.querySelectorAll('.pp-shot'), function (c) {
+        var im = c.querySelector('.im'), img = im && im.querySelector('img');
+        if (!im) return;
+        var auto = getComputedStyle(im).height === 'auto' || g.classList.contains('n3') && c !== g.firstElementChild;
+        var t = auto && img ? img : im;
+        items.push({ t: t, h: parseFloat(getComputedStyle(t).height), img: t === img });
+      });
+      if (!items.length) return false;
+      var low = Math.max.apply(null, items.map(function (it) { return SHOT_MIN / it.h; }));
+      function set(k) { items.forEach(function (it) {
+        it.t.style.height = k == null ? '' : (it.h * k).toFixed(1) + 'px';
+        if (it.img) it.t.style.maxHeight = k == null ? '' : 'none';
+      }); }
+      if (low >= 1) return false;
+      var ks = [];
+      for (var k = 0.96; k > low; k -= 0.04) ks.push(k);
+      ks.push(low);
+      for (var i = 0; i < ks.length; i++) { set(ks[i]); if (!over()) return true; }
+      set(null);
+      return false;
+    }
     function place(n) {
       cur.appendChild(n);
       if (!over()) return;
       if (tightFits()) return;
+      if (shrinkShots(n)) return;
       if (n.tagName === 'TABLE') {
         var t = n, tb = t.tBodies[0], trs = [].slice.call(tb.rows), groups = [];
         /* الصف وما تمتد عليه خانته (rowSpan — «م» البند في جدول التقييم وسطر «ملاحظات أخرى» تحته) ينتقلان معا، فلا
@@ -803,7 +835,11 @@
       cur.appendChild(sg);
       var blanks = [].slice.call(cur.querySelectorAll('tr.blank'));
       while (over() && blanks.length) { var bl = blanks.pop(); bl.parentNode.removeChild(bl); }
-      if (over() && !tightFits()) { cur.removeChild(sg); place(sg); }
+      if (over() && !tightFits()) {
+        /* وسطر التوقيعات بعد صور الفعالية: تصغر الصور ليتسع معها، فلا ينتقل وحده */
+        var last = sg.previousElementSibling;
+        if (!(last && last.querySelector && last.querySelector('.pp-shots') && shrinkShots(last))) { cur.removeChild(sg); place(sg); }
+      }
     }
     /* ملحق الشواهد (print.appendix): بعد التقرير، اربع صور في الصفحة وتحت كل صورة اجراؤها وتاريخها ومنفذه
        (من البيانات بلا ادخال). وملفات PDF لا تدمج — تذكر اسماؤها. والصور المستبعدة في print.off */

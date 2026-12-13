@@ -708,7 +708,7 @@
     }
     /* ⚠ صور الفعالية لا تفارق تقريرها لفيض (2026-12-13، رصد المستخدم: «الصور في صفحة ثانية رغم ان التقرير قصير»):
        ارتفاعها ثابت (١٣٠ مم للواحدة ونحو ١٥٠ للاثنتين والثلاث)، فكان سطر زائد في النبذة ينقلها كلها الى صفحة ثانية
-       ويبقى نصف الاولى فارغا. فقبل النقل تصغر الصور معا خطوة خطوة حتى تتسع، الى ٥٠ مم للصورة (قرار المستخدم: خيار ١)،
+       ويبقى نصف الاولى فارغا. فقبل النقل تصغر الصور معا خطوة خطوة حتى تتسع، الى ٥٠ مم للصورة (قرار المستخدم: خيار ١؛ والثلاث المتجاورة الى ٧٠٪)،
        ولا تقص. فان لم تتسع بالحد الادنى انتقلت بحجمها الكامل كما كانت */
     var SHOT_MIN = 50 * PX_MM;
     function shrinkShots(n) {
@@ -719,16 +719,12 @@
       [].forEach.call(g.querySelectorAll('.pp-shot'), function (c) {
         var im = c.querySelector('.im'), img = im && im.querySelector('img');
         if (!im) return;
-        var auto = getComputedStyle(im).height === 'auto' || g.classList.contains('n3') && c !== g.firstElementChild;
-        var t = auto && img ? img : im;
-        items.push({ t: t, h: parseFloat(getComputedStyle(t).height), img: t === img });
+        items.push({ t: im, h: parseFloat(getComputedStyle(im).height) });
       });
       if (!items.length) return false;
-      var low = Math.max.apply(null, items.map(function (it) { return SHOT_MIN / it.h; }));
-      function set(k) { items.forEach(function (it) {
-        it.t.style.height = k == null ? '' : (it.h * k).toFixed(1) + 'px';
-        if (it.img) it.t.style.maxHeight = k == null ? '' : 'none';
-      }); }
+      /* الحد الادنى ٥٠ مم، والصور المتجاورة الثلاث (٤٦ مم) تصغر الى ٧٠٪ من ارتفاعها */
+      var low = Math.max.apply(null, items.map(function (it) { return Math.min(SHOT_MIN, it.h * 0.7) / it.h; }));
+      function set(k) { items.forEach(function (it) { it.t.style.height = k == null ? '' : (it.h * k).toFixed(1) + 'px'; }); }
       if (low >= 1) return false;
       var ks = [];
       for (var k = 0.96; k > low; k -= 0.04) ks.push(k);

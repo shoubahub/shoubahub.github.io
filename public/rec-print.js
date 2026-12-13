@@ -729,10 +729,10 @@
         L.push({ min: 50, max: 90, set: function (h) {   /* العليا بالعرض بارتفاع h، والسفليان متجاورتان بـ٨٠٪ منه */
           g.classList.add('stack');
           ims.forEach(function (im, i) {
-            var img = im.querySelector('img');
-            if (!i) { im.style.height = h + 'px'; return; }
-            im.style.height = 'auto';
-            if (img) { img.style.height = (h * 0.8) + 'px'; img.style.maxHeight = 'none'; }
+            im.style.height = (i ? h * 0.8 : h) + 'px';
+            /* السفليان: حد الارتفاع بالبكسل على الصورة نفسها فيحسب عرض خانتها منه — فتتجاوران في وسط الصف */
+            var img = i && im.querySelector('img');
+            if (img) img.style.maxHeight = (h * 0.8) + 'px';
           });
         } });
         L.push({ min: 40, max: 60, set: frames });
@@ -845,14 +845,14 @@
             top = y; at += tk.length;
           });
           ends.push(toks.length);
-          var full = pa.textContent, lo = 0, hi = ends.length - 1, best = 0;
+          var full = pa.textContent, lo = 0, hi = ends.length - 3, best = 0;   /* ولا ينتقل اقل من سطرين (المطور البصري 2026-12-13) */
           function cut(L) { pa.textContent = toks.slice(0, ends[L - 1]).join('').replace(/\s+$/, ''); }
           while (lo <= hi) {
             var mid = (lo + hi) >> 1, L = mid + 1;
             cut(L);
             if (over()) hi = mid - 1; else { best = L; lo = mid + 1; }
           }
-          if (best < 2 || best >= ends.length) {
+          if (best < 2) {
             pa.textContent = full;
             bx.removeChild(s);
             if (!first || !bx.children.length) { if (bx.children.length) fresh(); else moveBox(); bx.appendChild(s); return; }

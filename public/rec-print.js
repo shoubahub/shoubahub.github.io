@@ -1096,7 +1096,7 @@
         var rc = P.registerCover(t, byTpl[t.id], fontId);
         host.appendChild(rc);
         sets.push([rc]);
-        docs.push({ key: 'c' + i, title: t.book || t.title, orient: 'portrait', pages: 1 });
+        docs.push({ key: 'c:' + t.id, title: t.book || t.title, orient: 'portrait', pages: 1 });
       }
       lastTpl = t.id;
       var s = null;
@@ -1119,25 +1119,40 @@
         return w;
       });
       sets.push(list);
-      docs.push({ key: 'd' + i, title: e.label, orient: 'portrait', pages: list.length });
+      docs.push({ key: 'r:' + (e.rec && e.rec.id || i), title: e.label, orient: 'portrait', pages: list.length });
     });
-    var TOC_PER = 22, pg = window.ShoubaRec.paginate(docs, { cover: !!opt.cover, toc: !!opt.cover, tocPer: TOC_PER, bundle: true }), out = [];
+    /* حذف صفحات من المعاينة (أ. محمد 2026-12-13: «علامة ✕ على كل صفحة يعاينها، والحذف يغير ما يلزم من الفهرس»):
+       opt.drop مفاتيح المحذوف — 'cover' و'toc:<k>' و'<مستند>:<k>' (المستند 'c:<قالب>' لصفحة التقديم و'r:<السجل>').
+       المحذوفة لا تطبع ولا ترقم، والمستند الذي حذفت صفحاته كلها يخرج من الفهرس ويعاد ترقيم سطوره، ورقمه في الفهرس
+       رقم اول صفحة باقية منه. وكل صفحة تحمل مفتاحها (data-drop)، والمحذوفة تبقى في out.all باهتة (pp-dropped) لترجع */
+    var TOC_PER = 22, drop = opt.drop || {}, out = [], all = [], kept = [], tocList = [];
+    function mark(p, key) { p.dataset.drop = key; var off = !!drop[key]; p.classList.toggle('pp-dropped', off); all.push(p); if (!off) out.push(p); return off; }
+    sets.forEach(function (l, j) {
+      kept.push(l.filter(function (p, x) { return !drop[docs[j].key + ':' + x]; }));
+      if (kept[j].length) tocList.push({ key: docs[j].key, title: docs[j].title, j: j });
+    });
+    /* صفحة امامية بلا رقم (opt.front — غلاف ملف المعلم «سجل متابعة معلم» ص٤): تبنى في host وتتقدم الملف */
+    var front = opt.front ? opt.front(host) : null, cv = null;
+    if (front) { all.push(front); out.push(front); }
+    var tocN = opt.cover ? Math.max(1, Math.ceil(tocList.length / TOC_PER)) : 0, at = out.length + (opt.cover && !drop.cover ? 1 : 0);
+    for (var q = 0; q < tocN; q++) if (!drop['toc:' + q]) at++;
+    tocList.forEach(function (x) { x.page = at + 1; at += kept[x.j].length; });
     if (opt.cover) {
       /* الغلاف: الترويسة باسم الملف، ووسطه الشعبة والمدرسة والفصل ورئيس الشعبة */
-      var cv = P.sheet('portrait', fontId), c = el('div', 'pp-cover');
+      cv = P.sheet('portrait', fontId); var c = el('div', 'pp-cover');
       cv.classList.add('pp-page');
       cv.appendChild(P.header(P.headerData(opt.title || 'ملف سجلات الشعبة', false, opt.head)));
       (opt.lines || []).forEach(function (l, k) { if (l) c.appendChild(el('div', k ? 'pp-cover-s' : 'pp-cover-t', P.ar(l))); });
-      cv.appendChild(c); host.appendChild(cv); out.push(cv);
+      cv.appendChild(c); host.appendChild(cv); mark(cv, 'cover');
       /* الفهرس: م · السجل · الصفحة — صفحته او صفحاته (TOC_PER سطرا في كل صفحة) */
       var tocNo = 0;
-      for (var k = 0; k < pg.toc.length || k === 0; k += TOC_PER) {
+      for (var k = 0; k < tocN; k++) {
         var ts = P.sheet('portrait', fontId), tb = el('table', 'pp-tbl pp-toc'), hr = el('tr'), th = el('thead'), bd = el('tbody');
         ts.classList.add('pp-page');
         ts.appendChild(el('div', 'pp-toc-t', 'الفهرس'));
         [['m', 'م'], [null, 'السجل'], ['m', 'الصفحة']].forEach(function (h) { hr.appendChild(el('th', h[0], h[1])); });
         th.appendChild(hr); tb.appendChild(th);
-        pg.toc.slice(k, k + TOC_PER).forEach(function (x) {
+        tocList.slice(k * TOC_PER, (k + 1) * TOC_PER).forEach(function (x) {
           /* صفحة تقديم السجل عنوان قسم في الفهرس (عريض بلا رقم)، والسجلات مرقمة تحته */
           var tr = el('tr'), cov = /^c/.test(x.key);
           if (cov) tr.className = 'sec'; else tocNo++;
@@ -1146,19 +1161,21 @@
           tr.appendChild(el('td', 'm', P.ar(x.page)));
           bd.appendChild(tr);
         });
-        tb.appendChild(bd); ts.appendChild(tb); host.appendChild(ts); out.push(ts);
+        tb.appendChild(bd); ts.appendChild(tb); host.appendChild(ts); mark(ts, 'toc:' + k);
       }
     }
-    /* صفحة امامية بلا رقم (opt.front — غلاف ملف المعلم «سجل متابعة معلم» ص٤): تبنى في host وتتقدم الملف */
-    var front = opt.front ? opt.front(host) : null;
-    if (front) out.unshift(front);
-    sets.forEach(function (l) { l.forEach(function (p) { out.push(p); }); });
+    sets.forEach(function (l, j) { l.forEach(function (p, x) { mark(p, docs[j].key + ':' + x); }); });
     out.forEach(function (s, i) {
-      if ((opt.cover || front) && i === 0) return;
+      if (s === cv || s === front) return;
       var at = s.classList.contains('pp-rot') ? s.firstChild : s;   /* المدار: الرقم في ورقته فيقرأ معها */
       at.classList.add('pp-page');
       at.appendChild(el('div', 'pp-pageno', 'صفحة ' + P.ar(i + 1) + ' من ' + P.ar(out.length)));
     });
+    all.forEach(function (s) {   /* المحذوفة بلا رقم */
+      if (!s.classList.contains('pp-dropped')) return;
+      var no = s.querySelector('.pp-pageno'); if (no) no.parentNode.removeChild(no);
+    });
+    out.all = all;
     return out;
   };
 

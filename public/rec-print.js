@@ -744,7 +744,7 @@
       cells.forEach(function (c) { var im = c.querySelector('.im'); if (im) ims.push(im); });
       function frames(h) { ims.forEach(function (im) { im.style.height = h + 'px'; }); }
       function reset() {
-        g.classList.remove('stack');
+        g.classList.remove('pp-stack');
         ims.forEach(function (im) { im.style.height = ''; var img = im.querySelector('img'); if (img) { img.style.height = ''; img.style.maxHeight = ''; } });
       }
       var n = cells.length, L = [];
@@ -756,7 +756,7 @@
       else if (n === 3) {
         /* الحد الادنى ٦٣ مم للعليا فلا تنزل السفليان عن ٥٠ مم (معاينة ١٥٠: صفان ٥٩/٤٧ اقصر صورا من صف واحد ٦٠) */
         L.push({ min: 63, max: 90, set: function (h) {   /* العليا بالعرض بارتفاع h، والسفليان متجاورتان بـ٨٠٪ منه */
-          g.classList.add('stack');
+          g.classList.add('pp-stack');
           ims.forEach(function (im, i) {
             im.style.height = (i ? h * 0.8 : h) + 'px';
             /* السفليان: حد الارتفاع بالبكسل على الصورة نفسها فيحسب عرض خانتها منه — فتتجاوران في وسط الصف */

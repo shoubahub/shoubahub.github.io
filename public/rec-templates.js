@@ -19,6 +19,7 @@ window.SHOUBA_TPL = {
   meetings: {
     1: {
       id: 'meetings', v: 1, official: true, owner: 'shouba',
+      book: 'سجل الاجتماعات',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'سجل الاجتماعات', ready: 'سجل اجتماعات الشعبة',
       noun: { one: 'محضر', two: 'محضران', few: 'محاضر', many: 'محضرا', zero: 'لا محاضر بعد' },   /* لعداد Shouba.count */
       page: { orient: 'portrait', fit: 'single-page', minPt: 10 },
@@ -52,6 +53,7 @@ window.SHOUBA_TPL = {
   events: {
     1: {
       id: 'events', v: 1, official: true, owner: 'shouba',
+      book: 'سجل الفعاليات والأنشطة',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'تقرير فعالية', ready: 'فعاليات الشعبة وأنشطتها',
       noun: { one: 'فعالية', two: 'فعاليتان', few: 'فعاليات', many: 'فعالية', zero: 'لا فعاليات بعد' },
       page: { orient: 'portrait', fit: 'flow' },
@@ -79,6 +81,7 @@ window.SHOUBA_TPL = {
   opplan: {
     1: {
       id: 'opplan', v: 1, official: true, owner: 'shouba',
+      book: 'الخطة التشغيلية للشعبة',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'الخطة التشغيلية للشعبة', ready: 'الخطة التشغيلية للشعبة',
       noun: { one: 'خطة', two: 'خطتان', few: 'خطط', many: 'خطة', zero: 'لا خطط بعد' },
       copy: true,   /* تنسخ من فصل سابق (المرحلة الثانية هـ) — والمتابعة تمسح */
@@ -127,6 +130,7 @@ window.SHOUBA_TPL = {
   prep: {
     1: {
       id: 'prep', v: 1, official: true, owner: 'teacher',
+      book: 'سجل متابعة سجلات الإعداد',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'نموذج متابعة سجلات الإعداد للمعلمين', ready: 'متابعة سجلات الإعداد',
       noun: { one: 'سجل', two: 'سجلان', few: 'سجلات', many: 'سجلا', zero: 'لا سجلات بعد' },
       page: { orient: 'landscape', fit: 'flow' },
@@ -180,6 +184,7 @@ window.SHOUBA_TPL = {
   written: {
     1: {
       id: 'written', v: 1, official: true, owner: 'teacher',
+      book: 'سجل متابعة الأعمال التحريرية',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'كشف متابعة الأعمال التحريرية', ready: 'متابعة الأعمال التحريرية',
       noun: { one: 'كشف', two: 'كشفان', few: 'كشوف', many: 'كشفا', zero: 'لا كشوف بعد' },
       page: { orient: 'landscape', fit: 'flow' },
@@ -217,6 +222,7 @@ window.SHOUBA_TPL = {
        لكن رئيس الشعبة يتابع متعلمين من فصول شتى. والاصدار ١ منشور فلا يمس: كشوفه تعرض به */
     2: {
       id: 'written', v: 2, official: true, owner: 'teacher',
+      book: 'سجل متابعة الأعمال التحريرية',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'كشف متابعة الأعمال التحريرية', ready: 'متابعة الأعمال التحريرية',
       noun: { one: 'كشف', two: 'كشفان', few: 'كشوف', many: 'كشفا', zero: 'لا كشوف بعد' },
       page: { orient: 'landscape', fit: 'flow' },
@@ -265,6 +271,7 @@ window.SHOUBA_TPL = {
   covered: {
     1: {
       id: 'covered', v: 1, official: true, owner: 'teacher', scope: 'year',
+      book: 'سجل متابعة ما قطع من المنهج',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'كشف متابعة ما قطع من المنهج', ready: 'ما قطع من المنهج',
       noun: { one: 'كشف', two: 'كشفان', few: 'كشوف', many: 'كشفا', zero: 'لا كشوف بعد' },
       page: { orient: 'portrait', fit: 'single-page', minPt: 9 },
@@ -296,6 +303,7 @@ window.SHOUBA_TPL = {
   tcard: {
     1: {
       id: 'tcard', v: 1, official: true, owner: 'teacher',
+      book: 'سجل بطاقات متابعة المعلمين',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'بطاقة متابعة معلم', ready: 'بطاقة متابعة معلم',
       noun: { one: 'بطاقة', two: 'بطاقتان', few: 'بطاقات', many: 'بطاقة', zero: 'لا بطاقات بعد' },
       page: { orient: 'portrait', fit: 'single-page', minPt: 10 },
@@ -336,6 +344,7 @@ window.SHOUBA_TPL = {
   tnotes: {
     1: {
       id: 'tnotes', v: 1, official: true, owner: 'teacher', scope: 'year',
+      book: 'سجل الملاحظات التربوية',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'الملاحظات التربوية', ready: 'الملاحظات التربوية',
       noun: { one: 'سجل', two: 'سجلان', few: 'سجلات', many: 'سجلا', zero: 'لا سجلات بعد' },
       page: { orient: 'portrait', fit: 'flow' },
@@ -361,6 +370,7 @@ window.SHOUBA_TPL = {
   tach: {
     1: {
       id: 'tach', v: 1, official: true, owner: 'teacher', scope: 'year',
+      book: 'سجل إنجازات المعلمين وأنشطتهم',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'إنجازات وأنشطة المعلم', ready: 'إنجازات المعلم وأنشطته',
       noun: { one: 'سجل', two: 'سجلان', few: 'سجلات', many: 'سجلا', zero: 'لا سجلات بعد' },
       page: { orient: 'portrait', fit: 'flow' },
@@ -387,6 +397,7 @@ window.SHOUBA_TPL = {
   visits: {
     1: {
       id: 'visits', v: 1, official: true, owner: 'shouba',
+      book: 'سجل الزيارات الصفية',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'جدول الزيارات الصفية', ready: 'جدول الزيارات الصفية',
       noun: { one: 'جدول', two: 'جدولان', few: 'جداول', many: 'جدولا', zero: 'لا جداول بعد' },
       page: { orient: 'portrait', fit: 'flow' },
@@ -414,6 +425,7 @@ window.SHOUBA_TPL = {
        والملاحظات موضوع الدرس. بلا ready: بابه recordLinks (refdata)، وجداول الاصدار ١ المكتوبة تبقى محفوظة */
     2: {
       id: 'visits', v: 2, official: true, owner: 'shouba',
+      book: 'سجل الزيارات الصفية',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'جدول الزيارات الصفية',
       noun: { one: 'جدول', two: 'جدولان', few: 'جداول', many: 'جدولا', zero: 'لا جداول بعد' },
       page: { orient: 'portrait', fit: 'flow' },
@@ -446,6 +458,7 @@ window.SHOUBA_TPL = {
   hvisit: {
     1: {
       id: 'hvisit', v: 1, official: true, owner: 'teacher', many: true,
+      book: 'سجل زيارات رئيس الشعبة',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'تقرير زيارة رئيس الشعبة', ready: 'تقرير زيارة رئيس الشعبة',
       noun: { one: 'تقرير', two: 'تقريران', few: 'تقارير', many: 'تقريرا', zero: 'لا تقارير بعد' },
       page: { orient: 'portrait', fit: 'single-page', minPt: 9 },
@@ -482,6 +495,7 @@ window.SHOUBA_TPL = {
          الاعمال التحريرية للمعلم (feed — derive.js)، وعلى الورق سطر تحت جدول التقويم */
     2: {
       id: 'hvisit', v: 2, official: true, owner: 'teacher', many: true,
+      book: 'سجل زيارات رئيس الشعبة',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'تقرير زيارة رئيس الشعبة', ready: 'تقرير زيارة رئيس الشعبة',
       noun: { one: 'تقرير', two: 'تقريران', few: 'تقارير', many: 'تقريرا', zero: 'لا تقارير بعد' },
       page: { orient: 'portrait', fit: 'single-page', minPt: 9 },
@@ -526,6 +540,7 @@ window.SHOUBA_TPL = {
   svisit: {
     1: {
       id: 'svisit', v: 1, official: true, owner: 'shouba',
+      book: 'سجل زيارات الموجه الفني',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'تقرير زيارة الموجه الفني', ready: 'تقرير زيارة الموجه الفني',
       noun: { one: 'تقرير', two: 'تقريران', few: 'تقارير', many: 'تقريرا', zero: 'لا تقارير بعد' },
       page: { orient: 'portrait', fit: 'single-page', minPt: 9 },
@@ -564,6 +579,7 @@ window.SHOUBA_TPL = {
   superior: {
     1: {
       id: 'superior', v: 1, official: true, owner: 'teacher', many: true, scope: 'year',
+      book: 'سجل المتعلمين الفائقين',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'خطة متابعة متعلم فائق', ready: 'خطة متعلم فائق',
       noun: { one: 'خطة', two: 'خطتان', few: 'خطط', many: 'خطة', zero: 'لا خطط بعد' },
       page: { orient: 'portrait', fit: 'single-page', minPt: 10 },
@@ -594,6 +610,7 @@ window.SHOUBA_TPL = {
   struggling: {
     1: {
       id: 'struggling', v: 1, official: true, owner: 'teacher', many: true, scope: 'year',
+      book: 'سجل المتعلمين المتعثرين',   /* عنوان صفحة تقديم السجل في الطباعة المجمعة (أ. محمد 2026-12-13: الغلاف باسم السجل لا النموذج) */
       title: 'خطة متابعة متعلم متعثر', ready: 'خطة متعلم متعثر',
       noun: { one: 'خطة', two: 'خطتان', few: 'خطط', many: 'خطة', zero: 'لا خطط بعد' },
       page: { orient: 'portrait', fit: 'single-page', minPt: 10 },

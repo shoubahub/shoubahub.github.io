@@ -25,6 +25,10 @@
   .pvw{position:relative;overflow:hidden;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(40,30,15,.16)}
   .pvw > .pp-sheet{position:absolute;top:0;right:0;transform-origin:top right}
   .pgs{display:flex;flex-direction:column;gap:12px}
+  .pvw.off > .pp-sheet{opacity:.28}
+  .pvx{position:absolute;top:8px;left:8px;z-index:2;min-width:34px;height:34px;padding:0 10px;border-radius:17px;border:1px solid rgba(40,30,15,.18);
+       background:#fff;color:var(--shouba-ink);font-family:inherit;font-weight:600;font-size:15px;line-height:32px;box-shadow:0 1px 4px rgba(40,30,15,.18);cursor:pointer}
+  .pvw.off .pvx{font-size:13px;color:var(--shouba-navy)}
   .note{font-size:12px;font-weight:600;color:var(--shouba-label);line-height:1.7}
 </style>
 </head>
@@ -74,7 +78,7 @@
 <script src="rec-print.js?v=156"></script>
 <script src="rec-files.js?v=156"></script>
 <script>
-  var S = Shouba, d = S.data(), scope = 'term', off = {}, withCover = true, regCover = true, sheets = [];
+  var S = Shouba, d = S.data(), scope = 'term', off = {}, withCover = true, regCover = true, sheets = [], drop = {};   /* drop: الصفحات المحذوفة من المعاينة (مؤقت، لا يحفظ) */
   /* ?tpl=<قالب> ⟵ «اطبع السجل كاملا» من ارشيفه (2026-09-14): هذا السجل وحده وامامه صفحة تقديمه، بلا غلاف الملف
      وفهرسه ابتداء — واختيارات هذا الوضع لا تحفظ فوق اختيارات ملف الفصل */
   var ONLY = new URLSearchParams(location.search).get('tpl') || '', ONLY_T = ONLY ? ShoubaRec.latest(ONLY) : null;
@@ -95,8 +99,8 @@
   })();
   function keep(){ if (!ONLY && !WHO) S.save({ bundlePick: { scope: scope, off: off, cover: withCover, regCover: regCover } }); }
   if (ONLY) {
-    document.querySelector('.topbar .tt b').textContent = ONLY_T.title + ' كاملا';
-    document.title = 'شعبة · ' + ONLY_T.title + ' كاملا';
+    document.querySelector('.topbar .tt b').textContent = (ONLY_T.book || ONLY_T.title) + ' كاملا';
+    document.title = 'شعبة · ' + (ONLY_T.book || ONLY_T.title) + ' كاملا';
   }
   if (WHO) {
     document.querySelector('.tabbar').setAttribute('data-tabs', 'teachers.html');   /* قسمه «المعلمون» — منه جاء */
@@ -166,7 +170,7 @@
       head ? 'رئيس الشعبة: أ. ' + head : ''];
   }
   function fileName(){
-    return [WHO ? 'ملف المعلم ' + WHO : ONLY ? ONLY_T.title : 'ملف سجلات الشعبة', d.department || '', scope === 'year' ? (d.year || '') : [d.term, d.year].filter(Boolean).join(' ')]
+    return [WHO ? 'ملف المعلم ' + WHO : ONLY ? (ONLY_T.book || ONLY_T.title) : 'ملف سجلات الشعبة', d.department || '', scope === 'year' ? (d.year || '') : [d.term, d.year].filter(Boolean).join(' ')]
       .filter(Boolean).join(' - ').replace(/[\/\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
@@ -189,23 +193,33 @@
     if (!gs.length) { note.textContent = 'لا سجلات في ' + (scope === 'year' ? 'هذا العام' : 'هذا الفصل') + ' بعد — تجمع هنا حين تكتبها.'; return; }
     if (!entries.length) { note.textContent = 'اخترت ألا يدخل الملف شيء — المس نوعا ليدخله.'; return; }
     var host = el('div'); box.appendChild(host);
-    sheets = ShoubaPrint.bundle(entries, { cover: withCover, title: 'ملف سجلات الشعبة', lines: coverLines(), regCovers: regCover,
+    sheets = ShoubaPrint.bundle(entries, { cover: withCover, title: 'ملف سجلات الشعبة', lines: coverLines(), regCovers: regCover, drop: drop,
       /* ملف المعلم: غلاف «سجل متابعة معلم» باسمه يتقدم سجلاته (P.registerCover بعنوان النموذج ص٤) */
       front: WHO ? function(h){
         var s = ShoubaPrint.registerCover({ title: 'سجل متابعة معلم', owner: 'teacher', blocks: [] }, entries.map(function(e){ return e.rec; }), null,
           { who: WHO, facts: [['عدد السجلات', ShoubaPrint.ar(entries.length)]] });
         h.appendChild(s); return s;
       } : null }, host);
-    sheets.forEach(function(p){
-      var w = el('div', 'pvw');
+    (sheets.all || sheets).forEach(function(p){
+      var w = el('div', 'pvw'), key = p.dataset.drop, off = p.classList.contains('pp-dropped');
       box.insertBefore(w, host); w.appendChild(p);
+      /* ✕ على كل صفحة (أ. محمد 2026-12-13): تحذفها من الملف، فلا تطبع ويعاد الفهرس والترقيم؛ والمحذوفة باهتة وزرها يرجعها */
+      if (key) {
+        w.classList.toggle('off', off);
+        var x = el('button', 'pvx', off ? 'أرجعها' : '✕');
+        x.type = 'button'; x.title = off ? 'أرجع الصفحة إلى الملف' : 'احذف الصفحة من الملف';
+        x.addEventListener('click', function(){ if (drop[key]) delete drop[key]; else drop[key] = 1; paint(); });
+        w.appendChild(x);
+      }
       var k = w.clientWidth / p.offsetWidth;
       p.style.transform = 'scale(' + k + ')';
       w.style.height = Math.ceil(p.offsetHeight * k) + 'px';
     });
     box.removeChild(host);
+    var gone = (sheets.all || sheets).length - sheets.length;
     note.textContent = S.count(entries.length, { one: 'سجل', two: 'سجلان', few: 'سجلات', many: 'سجلا' }) + ' في ' + S.count(sheets.length, { one: 'صفحة', two: 'صفحتان', few: 'صفحات', many: 'صفحة' })
-      + ' — ورق عمودي، والنماذج العرضية مدارة داخله.';
+      + ' — ورق عمودي، والنماذج العرضية مدارة داخله.'
+      + (gone ? ' وحذفت ' + S.count(gone, { one: 'صفحة', two: 'صفحتين', few: 'صفحات', many: 'صفحة' }) + ' لا تطبع.' : ' والمس ✕ على صفحة لتحذفها من الملف.');
   }
 
   /* الطباعة: اسم الملف عنوان الصفحة مدتها، وما طبع من السجلات يصير «مطبوعا» كطباعته من شاشته.
@@ -213,7 +227,9 @@
   function startPrint(){
     if (!sheets.length) return;
     if (!S.data().printOk) { location.href = 'print-settings.html?ret=bundle.html'; return; }
-    groups().forEach(function(g){ if (!off[g.t.id]) g.recs.forEach(function(r){ ShoubaRec.markPrinted(r); S.saveRec(r); }); });
+    /* السجل الذي حذفت صفحاته كلها لم يطبع، فلا يعلم «مطبوعا» */
+    var inFile = {}; sheets.forEach(function(p){ var m = /^r:(.+):\d+$/.exec(p.dataset.drop || ''); if (m) inFile[m[1]] = 1; });
+    groups().forEach(function(g){ if (!off[g.t.id]) g.recs.forEach(function(r){ if (!inFile[r.id]) return; ShoubaRec.markPrinted(r); S.saveRec(r); }); });
     var t0 = document.title, back = function(){ document.title = t0; };
     document.title = fileName();
     window.addEventListener('afterprint', back, { once: true });

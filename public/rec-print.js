@@ -65,18 +65,20 @@
   }
   /* الترويسة: الاسطر الفارغة لا ترسم (مدرسة بلا اسم بعد) ولا تترك سطرا فارغا */
   P.header = function (h) {
-    var head = el('div', 'pp-head'), id = el('div', 'pp-id');
-    if (h.logo) {
-      var box = el('div', 'pp-logo'), img = el('img');
-      img.src = h.logo; img.alt = '';
-      box.appendChild(img); id.appendChild(box);
-    }
+    /* الشعار يسارا والاسطر يمينا (2026-12-13، اقتراح المستخدم: «حتى لا تتوسع الترويسة للاسفل»): كان الشعار فوق
+       الاسطر في العمود الايمن، والايسر فارغ، فطالت الترويسة نحو ٤٠ مم. والعنوان في الوسط كما كان */
+    var head = el('div', 'pp-head'), id = el('div', 'pp-id'), mark = el('div', 'pp-mark');
     var lines = el('div', 'pp-lines');
     [h.ministry, h.region, h.directorate, h.school].forEach(function (t) { if (t) lines.appendChild(el('div', null, t)); });
     id.appendChild(lines);
+    if (h.logo) {
+      var box = el('div', 'pp-logo'), img = el('img');
+      img.src = h.logo; img.alt = '';
+      box.appendChild(img); mark.appendChild(box);
+    }
     head.appendChild(id);
     head.appendChild(el('div', 'pp-title', h.title));
-    head.appendChild(el('div'));
+    head.appendChild(mark);
     return head;
   };
   P.sheet = function (orient, fontId) {
@@ -966,8 +968,34 @@
     });
   }
   function drop(pages) { pages.forEach(function (p) { if (p.parentNode) p.parentNode.removeChild(p); }); }
+  /* خط ورقة الصور (2026-12-13، قرار المستخدم بعد معاينة ١٥١: خيار ١): يجرب الخط من ١٤ الى ١١، فيختار اكبر خط
+     تجتمع به الورقة في صفحة واحدة وصورتها بحجم مريح (COMFORT بعددها). فان لم يكن، فالصفحة الواحدة ذات اكبر صورة.
+     وان لم تجتمع بخط ١١، فخطها الكامل وصفحتاها. كان الخط الاصغر لا يجرب الا ان بقيت في الثانية الصور وحدها، فانتقل
+     سطران من النبذة مع الصورة الى صفحة ثانية، واخذ التقرير الاقصر صورة اصغر (يتسع بحدها الادنى فلا يصغر خطه) */
+  var COMFORT = { 1: 80, 2: 70, 3: 60 };
+  function shotSize(pages) {   /* ارتفاع اول اطار (العليا في الثلاث) بالمليمتر */
+    var im = pages[pages.length - 1].querySelector('.pp-shots .im');
+    return im ? im.getBoundingClientRect().height / PX_MM : 0;
+  }
+  function pickShotsFont(pages0) {
+    var args = pickShotsFont.args;
+    var cnt = pages0[pages0.length - 1].querySelectorAll('.pp-shots .pp-shot').length, need = COMFORT[cnt] || 55;
+    var best = null, cur = pages0, fonts = [0].concat(SHRINK);
+    for (var i = 0; i < fonts.length; i++) {
+      if (i) { drop(cur); cur = args(fonts[i]); }
+      if (cur.length !== 1) continue;
+      var sz = shotSize(cur);
+      if (sz >= need - 0.5) return cur;                     /* اكبر خط بصورة مريحة */
+      if (!best || sz > best.sz + 0.5) best = { pt: fonts[i], sz: sz };
+    }
+    drop(cur);
+    return args(best ? best.pt : 0);
+  }
   P.pages = function (tpl, rec, ctx, host, fontId) {
-    var pages = buildPages(tpl, rec, ctx, host, fontId, 0), shots = tailOnlyShots(pages);
+    pickShotsFont.args = function (pt) { return buildPages(tpl, rec, ctx, host, fontId, pt); };
+    var pages = buildPages(tpl, rec, ctx, host, fontId, 0);
+    if (pages.length <= 2 && pages[pages.length - 1].querySelector('.pp-shots')) return pickShotsFont(pages);
+    var shots = tailOnlyShots(pages);
     if (!shots && !tailOnlySigns(pages)) return pages;
     for (var i = 0; i < SHRINK.length; i++) {
       var tryPages = (function (pt) { drop(pages); return buildPages(tpl, rec, ctx, host, fontId, pt); })(SHRINK[i]);

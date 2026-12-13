@@ -706,38 +706,74 @@
       cur.classList.remove('pp-tight');
       return false;
     }
-    /* ⚠ صور الفعالية لا تفارق تقريرها لفيض (2026-12-13، رصد المستخدم: «الصور في صفحة ثانية رغم ان التقرير قصير»):
-       ارتفاعها ثابت (١٣٠ مم للواحدة ونحو ١٥٠ للاثنتين والثلاث)، فكان سطر زائد في النبذة ينقلها كلها الى صفحة ثانية
-       ويبقى نصف الاولى فارغا. فقبل النقل تصغر الصور معا خطوة خطوة حتى تتسع، الى ٥٠ مم للصورة (قرار المستخدم: خيار ١؛ والثلاث المتجاورة الى ٧٠٪)،
-       ولا تقص. فان لم تتسع بالحد الادنى انتقلت بحجمها الكامل كما كانت */
-    var SHOT_MIN = 50 * PX_MM;
-    function shrinkShots(n) {
-      var g = n && n.querySelector ? n.querySelector('.pp-shots') : null;
+    /* ⚠ صور الفعالية تملا ما بقي من صفحتها (2026-12-13، قرار المستخدم بعد معاينة ١٤٩: خيار ١): كان ارتفاعها ثابتا يصغر
+       عند الضيق وحده، فبقي تحت الصور القصيرة نصف صفحة فارغ، واضطرب حجمها مع طول النبذة (تصغير خط الصفحة يتدخل
+       حين ينفصل سطر التوقيعات). الآن يحسب الارتفاع من المساحة الباقية بين ما قبلها وسطر التوقيعات (يحجز مكانه
+       وقت الحساب): اكبر ارتفاع يتسع بين حد ادنى وحد اعلى. والثلاث: واحدة بالعرض وتحتها اثنتان ان اتسعت الصفحة
+       لذلك بحده الادنى، والا صف واحد. فان لم تتسع بالحد الادنى انتقلت الى صفحة بعدها وملات ما فيها. ولا قص:
+       الصورة تصغر في اطارها */
+    var MM = PX_MM;
+    function shotsOf(n) { return n && n.querySelector ? n.querySelector('.pp-shots') : null; }
+    function shotLayouts(g) {
+      var cells = [].slice.call(g.querySelectorAll('.pp-shot')), ims = [];
+      cells.forEach(function (c) { var im = c.querySelector('.im'); if (im) ims.push(im); });
+      function frames(h) { ims.forEach(function (im) { im.style.height = h + 'px'; }); }
+      function reset() {
+        g.classList.remove('stack');
+        ims.forEach(function (im) { im.style.height = ''; var img = im.querySelector('img'); if (img) { img.style.height = ''; img.style.maxHeight = ''; } });
+      }
+      var n = cells.length, L = [];
+      if (n === 1) L.push({ min: 50, max: 130, set: frames });
+      else if (n === 2) L.push({ min: 50, max: 90, set: frames });
+      else if (n === 3) {
+        L.push({ min: 50, max: 90, set: function (h) {   /* العليا بالعرض بارتفاع h، والسفليان متجاورتان بـ٨٠٪ منه */
+          g.classList.add('stack');
+          ims.forEach(function (im, i) {
+            var img = im.querySelector('img');
+            if (!i) { im.style.height = h + 'px'; return; }
+            im.style.height = 'auto';
+            if (img) { img.style.height = (h * 0.8) + 'px'; img.style.maxHeight = 'none'; }
+          });
+        } });
+        L.push({ min: 40, max: 60, set: frames });
+      } else L.push({ min: 45, max: 70, set: frames });
+      return { list: L, reset: reset, any: ims.length > 0 };
+    }
+    function fitShots(n) {
+      var g = shotsOf(n);
       if (!g) return false;
-      if (!over()) return true;
-      var items = [];
-      [].forEach.call(g.querySelectorAll('.pp-shot'), function (c) {
-        var im = c.querySelector('.im'), img = im && im.querySelector('img');
-        if (!im) return;
-        items.push({ t: im, h: parseFloat(getComputedStyle(im).height) });
-      });
-      if (!items.length) return false;
-      /* الحد الادنى ٥٠ مم، والصور المتجاورة الثلاث (٤٦ مم) تصغر الى ٧٠٪ من ارتفاعها */
-      var low = Math.max.apply(null, items.map(function (it) { return Math.min(SHOT_MIN, it.h * 0.7) / it.h; }));
-      function set(k) { items.forEach(function (it) { it.t.style.height = k == null ? '' : (it.h * k).toFixed(1) + 'px'; }); }
-      if (low >= 1) return false;
-      var ks = [];
-      for (var k = 0.96; k > low; k -= 0.04) ks.push(k);
-      ks.push(low);
-      for (var i = 0; i < ks.length; i++) { set(ks[i]); if (!over()) return true; }
-      set(null);
-      return false;
+      var S = shotLayouts(g);
+      if (!S.any) return !over();
+      var rs = P.approval(ctx.signs, rec);   /* مكان سطر التوقيعات محجوز وقت الحساب */
+      if (rs) cur.appendChild(rs);
+      var ok = false;
+      for (var li = 0; li < S.list.length && !ok; li++) {
+        var o = S.list[li], lo = o.min * MM, hi = o.max * MM;
+        S.reset(); o.set(lo);
+        if (over()) continue;
+        ok = true;
+        S.reset(); o.set(hi);
+        if (!over()) break;
+        for (var k = 0; k < 12; k++) {
+          var mid = (lo + hi) / 2;
+          S.reset(); o.set(mid);
+          if (over()) hi = mid; else lo = mid;
+        }
+        S.reset(); o.set(Math.floor(lo));
+      }
+      if (rs) cur.removeChild(rs);
+      if (!ok) { S.reset(); S.list[S.list.length - 1].set(S.list[S.list.length - 1].max * MM); }
+      return ok;
     }
     function place(n) {
       cur.appendChild(n);
+      if (shotsOf(n)) {                    /* صور الفعالية: تملا ما بقي، او تنتقل وتملا صفحتها الجديدة */
+        if (fitShots(n)) return;
+        if (breakBefore(n)) fitShots(n);
+        return;
+      }
       if (!over()) return;
       if (tightFits()) return;
-      if (shrinkShots(n)) return;
       if (n.tagName === 'TABLE') {
         var t = n, tb = t.tBodies[0], trs = [].slice.call(tb.rows), groups = [];
         /* الصف وما تمتد عليه خانته (rowSpan — «م» البند في جدول التقييم وسطر «ملاحظات أخرى» تحته) ينتقلان معا، فلا
@@ -790,10 +826,54 @@
           o.appendChild(li); n++;
         });
       }
+      /* الفقرة تنقسم سطرا سطرا (2026-12-13، قرار المستخدم بعد معاينة ١٤٩: خيار ١): كانت كتلة واحدة، فنبذة فعالية
+         لا تتسع فيما بقي تنتقل كلها وتبقى الاولى بالترويسة وحدها، والاطول من صفحة يفيض عن ورقته. الآن تبقى في
+         صفحتها الاسطر التي تتسع (سطران على الاقل مع العنوان، والا انتقلت كلها)، وتكمل الباقي في الصفحة التالية بلا
+         عنوان. والقسمة عند نهاية سطر لا وسطه */
+      function splitPara(sec0, para) {
+        var s = sec0, pa = para, first = true;
+        for (;;) {
+          var toks = pa.textContent.match(/\S+\s*/g) || [];
+          bx.appendChild(s);
+          if (!over()) return;
+          var tn = pa.firstChild, ends = [], top = null, at = 0;
+          toks.forEach(function (tk, i) {
+            var r = document.createRange();
+            r.setStart(tn, at); r.setEnd(tn, at + 1);
+            var y = r.getBoundingClientRect().top;
+            if (top !== null && Math.abs(y - top) > 2) ends.push(i);
+            top = y; at += tk.length;
+          });
+          ends.push(toks.length);
+          var full = pa.textContent, lo = 0, hi = ends.length - 1, best = 0;
+          function cut(L) { pa.textContent = toks.slice(0, ends[L - 1]).join('').replace(/\s+$/, ''); }
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1, L = mid + 1;
+            cut(L);
+            if (over()) hi = mid - 1; else { best = L; lo = mid + 1; }
+          }
+          if (best < 2 || best >= ends.length) {
+            pa.textContent = full;
+            bx.removeChild(s);
+            if (!first || !bx.children.length) { if (bx.children.length) fresh(); else moveBox(); bx.appendChild(s); return; }
+            fresh(); first = false;
+            continue;
+          }
+          cut(best);
+          var rest = toks.slice(ends[best - 1]).join('');
+          var s2 = s.cloneNode(false), p2 = pa.cloneNode(false);
+          p2.textContent = rest;
+          s2.appendChild(p2);
+          fresh();
+          s = s2; pa = p2; first = false;
+        }
+      }
       kids.forEach(function (k) {
         bx.appendChild(k);
         if (!over()) return;
         bx.removeChild(k);
+        var para = k.querySelector ? k.querySelector(':scope > .pp-para') : null;
+        if (para && para.firstChild) return splitPara(k, para);
         var ol = k.querySelector ? k.querySelector(':scope > ol') : null;
         if (ol && ol.children.length > 1) return splitList(k, ol);
         if (bx.children.length) fresh(); else moveBox();
@@ -831,11 +911,7 @@
       cur.appendChild(sg);
       var blanks = [].slice.call(cur.querySelectorAll('tr.blank'));
       while (over() && blanks.length) { var bl = blanks.pop(); bl.parentNode.removeChild(bl); }
-      if (over() && !tightFits()) {
-        /* وسطر التوقيعات بعد صور الفعالية: تصغر الصور ليتسع معها، فلا ينتقل وحده */
-        var last = sg.previousElementSibling;
-        if (!(last && last.querySelector && last.querySelector('.pp-shots') && shrinkShots(last))) { cur.removeChild(sg); place(sg); }
-      }
+      if (over() && !tightFits()) { cur.removeChild(sg); place(sg); }
     }
     /* ملحق الشواهد (print.appendix): بعد التقرير، اربع صور في الصفحة وتحت كل صورة اجراؤها وتاريخها ومنفذه
        (من البيانات بلا ادخال). وملفات PDF لا تدمج — تذكر اسماؤها. والصور المستبعدة في print.off */

@@ -80,6 +80,12 @@
 .pp-shots.n2 .im{ height:66mm; }
 .pp-shots.n3{ grid-template-columns:1fr 1fr 1fr; }
 .pp-shots.n3 .im{ height:46mm; }
+/* الثلاث حين تتسع الصفحة (2026-12-13): واحدة بالعرض وتحتها اثنتان متجاورتان بفسحة ثابتة، والصف في الوسط.
+   ارتفاعها يحسبه الامتداد (fitShots) من المساحة الباقية */
+.pp-shots.n3.stack{ display:flex; flex-wrap:wrap; justify-content:center; gap:4mm; }
+.pp-shots.n3.stack .pp-shot:first-child{ flex:0 0 100%; }
+.pp-shots.n3.stack .pp-shot:not(:first-child){ flex:0 1 auto; max-width:calc(50% - 2mm); }
+.pp-shots.n3.stack .pp-shot:not(:first-child) img{ width:auto; }
 .pp-shot .nm{ font-size:.86em; text-align:center; }
 /* (حذفت الاسطر المنقطة .pp-fill — قرار المستخدم 2026-09-13: «احذف الاسطر تماما») */
 /* ⑧ سطر التوقيعات (P.approval — 2026-09-13): اسفل كل نموذج، بلا اطار (قرار المستخدم: «حتى لا يأخذ مكان المحتوى»).

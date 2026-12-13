@@ -724,9 +724,13 @@
       }
       var n = cells.length, L = [];
       if (n === 1) L.push({ min: 50, max: 130, set: frames });
-      else if (n === 2) L.push({ min: 50, max: 90, set: frames });
+      else if (n === 2) L.push({ min: 50, max: 90, set: function (h) {   /* حد الارتفاع على الصورة فتتجاوران وسط الصف */
+        frames(h);
+        ims.forEach(function (im) { var img = im.querySelector('img'); if (img) img.style.maxHeight = h + 'px'; });
+      } });
       else if (n === 3) {
-        L.push({ min: 50, max: 90, set: function (h) {   /* العليا بالعرض بارتفاع h، والسفليان متجاورتان بـ٨٠٪ منه */
+        /* الحد الادنى ٦٣ مم للعليا فلا تنزل السفليان عن ٥٠ مم (معاينة ١٥٠: صفان ٥٩/٤٧ اقصر صورا من صف واحد ٦٠) */
+        L.push({ min: 63, max: 90, set: function (h) {   /* العليا بالعرض بارتفاع h، والسفليان متجاورتان بـ٨٠٪ منه */
           g.classList.add('stack');
           ims.forEach(function (im, i) {
             im.style.height = (i ? h * 0.8 : h) + 'px';
@@ -952,13 +956,23 @@
       return c.classList.contains('pp-att') || c.classList.contains('pp-appr') || c.classList.contains('pp-pageno') || c.classList.contains('pp-head');
     });
   }
+  /* صور الفعالية وحدها في الصفحة الاخيرة (مع التوقيعات) والتقرير قبلها (2026-12-13، قرار المستخدم بعد معاينة ١٥٠: خيار ١):
+     يصغر الخط قليلا ان كفى ذلك لتجتمع الورقة في صفحة واحدة، بدل ان تنتقل الصور والتوقيعات الى الثانية */
+  function tailOnlyShots(pages) {
+    if (pages.length !== 2) return false;
+    var last = pages[1];
+    return !!last.querySelector('.pp-shots') && [].every.call(last.children, function (c) {
+      return c.classList.contains('pp-appr') || c.classList.contains('pp-pageno') || !!c.querySelector('.pp-shots');
+    });
+  }
   function drop(pages) { pages.forEach(function (p) { if (p.parentNode) p.parentNode.removeChild(p); }); }
   P.pages = function (tpl, rec, ctx, host, fontId) {
-    var pages = buildPages(tpl, rec, ctx, host, fontId, 0);
-    if (!tailOnlySigns(pages)) return pages;
+    var pages = buildPages(tpl, rec, ctx, host, fontId, 0), shots = tailOnlyShots(pages);
+    if (!shots && !tailOnlySigns(pages)) return pages;
     for (var i = 0; i < SHRINK.length; i++) {
       var tryPages = (function (pt) { drop(pages); return buildPages(tpl, rec, ctx, host, fontId, pt); })(SHRINK[i]);
       if (tryPages.length < pages.length && !tailOnlySigns(tryPages)) return tryPages;
+      if (shots && tryPages.length > 1) { pages = tryPages; continue; }   /* الصور: صفحة واحدة او الخط الكامل */
       pages = tryPages;
       if (pages.length === 1) return pages;
     }

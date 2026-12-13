@@ -79,6 +79,9 @@
     head.appendChild(id);
     head.appendChild(el('div', 'pp-title', h.title));
     head.appendChild(mark);
+    (function later(n) {   /* لمن يلحقها بالورقة ولا يقيس (الجدول العام، اعدادات المطبوعات) — حين تدخل الصفحة */
+      requestAnimationFrame(function () { if (head.isConnected) P.fitLines(head); else if (n) later(n - 1); });
+    })(20);
     return head;
   };
   P.sheet = function (orient, fontId) {
@@ -620,7 +623,26 @@
   /* عنوان عمود لا يقص (مراجعة الطباعة 2026-09-14: «التنويع والشمولية» طبع «التنويع والشمول» — الكلمة اعرض من عمودها
      في الشبكة الكثيفة): العنوان الذي تفيض كلمته يصغر خطه خطوة بعد خطوة حتى يتسع، الى ٧٠٪ — ولا تكسر الكلمة (قرار سابق:
      حرف وحده في سطر اسوأ). ⚠ والورقة في الصفحة (القياس بالمقاس الحقيقي) — ينادى من P.fit ومن P.pages لكل صفحة */
+  /* سطر الترويسة الطويل لا يزيح العنوان (2026-12-13، قرار المستخدم بعد معاينة ١٥٢: خيار ١): كان السطر لا يلتف،
+     فاسم مدرسة طويل يوسع العمود الايمن ويزيح العنوان عن وسط الورقة ١٤–٢٤ مم. الآن العمودان الجانبيان لا يتسعان
+     (minmax(0,1fr))، والسطر الذي يجاوز عموده يصغر خطه نصف نقطة بعد نصف حتى يتسع، الى ٩ نقاط؛ فان بقي اطول التف.
+     ⚠ يقاس والورقة في الصفحة — ينادى من P.fitHeads، وبعد رسم الترويسة (لمن لا يقيس) */
+  P.fitLines = function (root) {
+    if (!root || !root.isConnected) return;
+    [].forEach.call(root.querySelectorAll('.pp-head .pp-id'), function (id) {
+      var W = id.clientWidth;
+      if (!W) return;
+      [].forEach.call(id.querySelectorAll('.pp-lines > div'), function (ln) {
+        if (ln.dataset.fit) return;
+        ln.dataset.fit = '1';
+        var pt = 11.5;
+        while (ln.scrollWidth > W + 0.5 && pt > 9) { pt -= 0.5; ln.style.fontSize = pt + 'pt'; }
+        if (ln.scrollWidth > W + 0.5) ln.style.whiteSpace = 'normal';
+      });
+    });
+  };
   P.fitHeads = function (root) {
+    P.fitLines(root);
     [].forEach.call(root.querySelectorAll('.pp-tbl thead th:not(.v)'), function (th) {
       if (th.scrollWidth <= th.clientWidth + 0.5) return;
       var base = parseFloat(getComputedStyle(th).fontSize), k = 1;
@@ -677,6 +699,7 @@
       cur.classList.add('pp-page');
       if (first) cur.appendChild(P.header(P.headerData((ctx.print && ctx.print.title) || tpl.title, ctx.noLogo, ctx.head)));
       host.appendChild(cur);
+      if (first) P.fitLines(cur);
       pages.push(cur);
     }
     function over() { cur.classList.add('pp-measure'); var h = cur.offsetHeight; cur.classList.remove('pp-measure'); return h > H; }

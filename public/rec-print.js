@@ -1122,7 +1122,9 @@
       docs.push({ key: 'r:' + (e.rec && e.rec.id || i), title: e.label, orient: 'portrait', pages: list.length });
     });
     /* صفحة التقديم تعد وتؤرخ ما بقي في الملف من سجلات نوعها: السجل الذي حذفت صفحاته كلها لا يحسب (معاينة ١٥٧: بقي
-       «عدد المحاضر ٢» بعد حذف محضر). فان حذفت كلها فبسجلات النوع كلها */
+       «عدد المحاضر ٢» بعد حذف محضر). فان حذفت كلها خرجت معها (معاينة ١٥٨): تحذف تلقائيا (pp-auto) فلا تطبع ولا
+       تحسب في الفهرس، وتعود بعودة سجل منها */
+    var auto = {};
     covers.forEach(function (c) {
       var left = [];
       (entries || []).forEach(function (e, i) {
@@ -1131,6 +1133,7 @@
         if (sets[j].some(function (p, x) { return !(opt.drop || {})[d.key + ':' + x]; })) left.push(e.rec);
       });
       var rc = P.registerCover(c.t, left.length ? left : byTpl[c.t.id], fontId);
+      if (!left.length) { rc.classList.add('pp-auto'); auto['c:' + c.t.id + ':0'] = 1; }
       host.appendChild(rc);
       sets[c.j] = [rc];
     });
@@ -1138,7 +1141,7 @@
        opt.drop مفاتيح المحذوف — 'cover' و'toc:<k>' و'<مستند>:<k>' (المستند 'c:<قالب>' لصفحة التقديم و'r:<السجل>').
        المحذوفة لا تطبع ولا ترقم، والمستند الذي حذفت صفحاته كلها يخرج من الفهرس ويعاد ترقيم سطوره، ورقمه في الفهرس
        رقم اول صفحة باقية منه. وكل صفحة تحمل مفتاحها (data-drop)، والمحذوفة تبقى في out.all باهتة (pp-dropped) لترجع */
-    var TOC_PER = 22, drop = opt.drop || {}, out = [], all = [], kept = [], tocList = [];
+    var TOC_PER = 22, drop = Object.assign({}, opt.drop || {}, auto), out = [], all = [], kept = [], tocList = [];
     function mark(p, key) { p.dataset.drop = key; var off = !!drop[key]; p.classList.toggle('pp-dropped', off); all.push(p); if (!off) out.push(p); return off; }
     sets.forEach(function (l, j) {
       kept.push(l.filter(function (p, x) { return !drop[docs[j].key + ':' + x]; }));

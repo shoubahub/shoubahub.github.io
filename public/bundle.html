@@ -275,7 +275,10 @@
       box.insertBefore(c, host); c.appendChild(bar); c.appendChild(w); w.appendChild(p);
       /* ✕ لكل صفحة (أ. محمد 2026-12-13): تحذفها من الملف، فلا تطبع ويعاد الفهرس والترقيم؛ والمحذوفة باهتة وزرها يرجعها.
          الازرار في شريط فوق الورقة لا عليها (المطور البصري: كانت تقطع اطار الغلاف وتغطي ما قرب الحافة) */
-      if (key) {
+      if (key && p.classList.contains('pp-auto')) {   /* صفحة تقديم نوع حذفت سجلاته كلها: تخرج معها، وتعود بعودة سجل منها */
+        w.classList.add('off');
+        bar.appendChild(el('span', 'pvl', 'خرجت مع سجلاتها'));
+      } else if (key) {
         w.classList.toggle('off', off);
         if (!off) arrows(bar, AN[key], gs);
         var x = el('button', off ? 'pvx back' : 'pvx', off ? 'أرجعها' : '✕');

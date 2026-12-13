@@ -11,11 +11,11 @@
 <meta name="apple-mobile-web-app-title" content="شعبة" />
 <link rel="apple-touch-icon" href="identity/assets/app-icon-approved.png" />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="identity/tokens.css?v=156" />
-<link rel="stylesheet" href="shell.css?v=156" />
-<link rel="stylesheet" href="components.css?v=156" />
-<link rel="stylesheet" href="frame.css?v=156" />
-<link rel="stylesheet" href="rec-print.css?v=156" />
+<link rel="stylesheet" href="identity/tokens.css?v=157" />
+<link rel="stylesheet" href="shell.css?v=157" />
+<link rel="stylesheet" href="components.css?v=157" />
+<link rel="stylesheet" href="frame.css?v=157" />
+<link rel="stylesheet" href="rec-print.css?v=157" />
 <style>
   /* ملف الفصل (2026-09-13، طلب المستخدم: «هل يمكن طباعة السجلات كاملة؟») — سجلات الفصل او العام في ملف واحد:
      غلاف وفهرس وترقيم متصل (ShoubaPrint.bundle)، يطبع او يحفظ PDF. تفتح من «سجلاتك».
@@ -25,6 +25,16 @@
   .pvw{position:relative;overflow:hidden;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(40,30,15,.16)}
   .pvw > .pp-sheet{position:absolute;top:0;right:0;transform-origin:top right}
   .pgs{display:flex;flex-direction:column;gap:12px}
+  .pvw.off > .pp-sheet{opacity:.28}
+  .pvc{display:flex;flex-direction:column;gap:6px}
+  .pvbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:34px}
+  .pvx{flex:none;white-space:nowrap;width:auto;min-width:34px;height:34px;padding:0 10px;border-radius:17px;border:1px solid rgba(40,30,15,.18);
+       background:#fff;color:var(--shouba-ink);font-family:inherit;font-weight:600;font-size:15px;line-height:32px;box-shadow:0 1px 4px rgba(40,30,15,.18);cursor:pointer}
+  .pvx:disabled{opacity:.35;cursor:default}
+  .pvo{display:flex;gap:8px}
+  .pvg{display:flex;align-items:center;gap:4px}
+  .pvl{font-size:11px;font-weight:600;color:var(--shouba-label);padding:0 4px}
+  .pvbar .pvx.back{font-size:13px;color:var(--shouba-navy)}
   .note{font-size:12px;font-weight:600;color:var(--shouba-label);line-height:1.7}
 </style>
 </head>
@@ -64,17 +74,17 @@
   <div class="tabbar" data-tabs="records.html"></div>   <!-- يرسم من bindTabs (components.js)؛ وملف المعلم يضيء «المعلمون» -->
  </div></div>
 
-<script src="build.js?v=156"></script>
-<script src="refdata.js?v=156"></script>
-<script src="rec-templates.js?v=156"></script>
-<script src="rec-engine.js?v=156"></script>
-<script src="derive.js?v=156"></script>
-<script src="icons.js?v=156"></script>
-<script src="components.js?v=156"></script>
-<script src="rec-print.js?v=156"></script>
-<script src="rec-files.js?v=156"></script>
+<script src="build.js?v=157"></script>
+<script src="refdata.js?v=157"></script>
+<script src="rec-templates.js?v=157"></script>
+<script src="rec-engine.js?v=157"></script>
+<script src="derive.js?v=157"></script>
+<script src="icons.js?v=157"></script>
+<script src="components.js?v=157"></script>
+<script src="rec-print.js?v=157"></script>
+<script src="rec-files.js?v=157"></script>
 <script>
-  var S = Shouba, d = S.data(), scope = 'term', off = {}, withCover = true, regCover = true, sheets = [];
+  var S = Shouba, d = S.data(), scope = 'term', off = {}, withCover = true, regCover = true, sheets = [], drop = {};   /* drop: الصفحات المحذوفة من المعاينة (مؤقت، لا يحفظ) */
   /* ?tpl=<قالب> ⟵ «اطبع السجل كاملا» من ارشيفه (2026-09-14): هذا السجل وحده وامامه صفحة تقديمه، بلا غلاف الملف
      وفهرسه ابتداء — واختيارات هذا الوضع لا تحفظ فوق اختيارات ملف الفصل */
   var ONLY = new URLSearchParams(location.search).get('tpl') || '', ONLY_T = ONLY ? ShoubaRec.latest(ONLY) : null;
@@ -95,8 +105,8 @@
   })();
   function keep(){ if (!ONLY && !WHO) S.save({ bundlePick: { scope: scope, off: off, cover: withCover, regCover: regCover } }); }
   if (ONLY) {
-    document.querySelector('.topbar .tt b').textContent = ONLY_T.title + ' كاملا';
-    document.title = 'شعبة · ' + ONLY_T.title + ' كاملا';
+    document.querySelector('.topbar .tt b').textContent = (ONLY_T.book || ONLY_T.title) + ' كاملا';
+    document.title = 'شعبة · ' + (ONLY_T.book || ONLY_T.title) + ' كاملا';
   }
   if (WHO) {
     document.querySelector('.tabbar').setAttribute('data-tabs', 'teachers.html');   /* قسمه «المعلمون» — منه جاء */
@@ -137,13 +147,64 @@
       if (!t || SHOUBA_REF.offRecord(t.ready) || !inScope(r, t) || (ONLY && t.id !== ONLY) || (WHO && r.who !== WHO)) return;   /* والموقوف مؤقتا لا يطبع */
       (map[t.id] = map[t.id] || { t: t, recs: [] }).recs.push(r);
     });
+    /* ترتيب المستخدم (أ. محمد 2026-12-13: «ترتيب الظهور مكّن المستخدم منه») يتقدم: الانواع بـ order.types، والسجلات
+       في كل نوع بـ order.recs[نوع]؛ وما لم يرتبه على الترتيب الافتراضي بعدها */
+    var O = order(), at = function(list, id){ var i = (list || []).indexOf(id); return i < 0 ? 1e6 : i; };
     Object.keys(map).map(function(k){ return map[k]; })
       .sort(function(a, b){ var i = FIRST.indexOf(a.t.id), j = FIRST.indexOf(b.t.id); return (i < 0 ? 9 : i) - (j < 0 ? 9 : j); })
+      .sort(function(a, b){ return at(O.types, a.t.id) - at(O.types, b.t.id); })
       .forEach(function(g){
         g.recs.sort(function(a, b){ return (ShoubaRec.dateOf(a) + a.created).localeCompare(ShoubaRec.dateOf(b) + b.created); });
+        var L = O.recs[g.t.id];
+        if (L) g.recs.sort(function(a, b){ return at(L, a.id) - at(L, b.id); });
         out.push(g);
       });
     return out;
+  }
+  /* الترتيب محفوظ في الشعبة (bundleOrder) فيبقى للمرة التالية، ويشترك فيه ملف الفصل وطباعة السجل كاملا */
+  function order(){
+    var o = S.data().bundleOrder || {};
+    return { types: Array.isArray(o.types) ? o.types : [], recs: o.recs && typeof o.recs === 'object' ? o.recs : {} };
+  }
+  /* سهم ▲▼: ينقل النوع (kind 'type') او السجل في نوعه (kind 'rec') خطوة، ويحفظ الترتيب الظاهر كله */
+  function move(kind, id, dir){
+    var gs = groups(), O = order(), list, i;
+    if (kind === 'type') { list = gs.map(function(g){ return g.t.id; }); }
+    else { var g = gs.filter(function(x){ return x.recs.some(function(r){ return r.id === id; }); })[0]; if (!g) return; list = g.recs.map(function(r){ return r.id; }); }
+    i = list.indexOf(id);
+    if (i < 0 || i + dir < 0 || i + dir >= list.length) return;
+    list.splice(i, 1); list.splice(i + dir, 0, id);
+    if (kind === 'type') O.types = list; else O.recs[g.t.id] = list;
+    S.save({ bundleOrder: O });
+    paint();
+  }
+  /* سهما الترتيب على ورقة المعاينة: لصفحة تقديم النوع، ولاول صفحة من كل سجل. وبلا صفحات تقديم: سهما النوع على اول
+     صفحة من اول سجل فيه، بعنوان «النوع» */
+  function arrows(w, key, gs){
+    var m = /^(c|r):(.+):0$/.exec(key || '');
+    if (!m) return;
+    var box = el('div', 'pvo'), add = function(kind, id, list, label){
+      var i = list.indexOf(id), g = el('div', 'pvg');
+      if (label) g.appendChild(el('span', 'pvl', label));
+      [[-1, '▲', 'قدّم'], [1, '▼', 'أخّر']].forEach(function(a){
+        var b = el('button', 'pvx', a[1]);
+        b.type = 'button'; b.title = a[2] + (kind === 'type' ? ' هذا النوع' : ' هذا السجل');
+        b.disabled = a[0] < 0 ? i <= 0 : i >= list.length - 1;
+        b.addEventListener('click', function(){ move(kind, id, a[0]); });
+        g.appendChild(b);
+      });
+      box.appendChild(g);
+    };
+    var types = gs.map(function(g){ return g.t.id; });
+    if (m[1] === 'c') { if (types.length > 1) add('type', m[2], types); }
+    else {
+      var g = gs.filter(function(x){ return x.recs.some(function(r){ return r.id === m[2]; }); })[0];
+      if (!g) return;
+      var ids = g.recs.map(function(r){ return r.id; });
+      if (!regCover && types.length > 1 && ids[0] === m[2]) add('type', g.t.id, types, 'النوع');
+      if (ids.length > 1) add('rec', m[2], ids, regCover || types.length < 2 ? '' : 'السجل');
+    }
+    if (box.children.length) w.appendChild(box);
   }
   /* سطر الفهرس: «سجل الاجتماعات — محضر رقم ٣ — موضوعه» · «كشف متابعة … — أ. فلان» */
   function labelOf(r, t){
@@ -166,7 +227,7 @@
       head ? 'رئيس الشعبة: أ. ' + head : ''];
   }
   function fileName(){
-    return [WHO ? 'ملف المعلم ' + WHO : ONLY ? ONLY_T.title : 'ملف سجلات الشعبة', d.department || '', scope === 'year' ? (d.year || '') : [d.term, d.year].filter(Boolean).join(' ')]
+    return [WHO ? 'ملف المعلم ' + WHO : ONLY ? (ONLY_T.book || ONLY_T.title) : 'ملف سجلات الشعبة', d.department || '', scope === 'year' ? (d.year || '') : [d.term, d.year].filter(Boolean).join(' ')]
       .filter(Boolean).join(' - ').replace(/[\/\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
@@ -189,23 +250,35 @@
     if (!gs.length) { note.textContent = 'لا سجلات في ' + (scope === 'year' ? 'هذا العام' : 'هذا الفصل') + ' بعد — تجمع هنا حين تكتبها.'; return; }
     if (!entries.length) { note.textContent = 'اخترت ألا يدخل الملف شيء — المس نوعا ليدخله.'; return; }
     var host = el('div'); box.appendChild(host);
-    sheets = ShoubaPrint.bundle(entries, { cover: withCover, title: 'ملف سجلات الشعبة', lines: coverLines(), regCovers: regCover,
+    sheets = ShoubaPrint.bundle(entries, { cover: withCover, title: 'ملف سجلات الشعبة', lines: coverLines(), regCovers: regCover, drop: drop,
       /* ملف المعلم: غلاف «سجل متابعة معلم» باسمه يتقدم سجلاته (P.registerCover بعنوان النموذج ص٤) */
       front: WHO ? function(h){
         var s = ShoubaPrint.registerCover({ title: 'سجل متابعة معلم', owner: 'teacher', blocks: [] }, entries.map(function(e){ return e.rec; }), null,
           { who: WHO, facts: [['عدد السجلات', ShoubaPrint.ar(entries.length)]] });
         h.appendChild(s); return s;
       } : null }, host);
-    sheets.forEach(function(p){
-      var w = el('div', 'pvw');
-      box.insertBefore(w, host); w.appendChild(p);
+    (sheets.all || sheets).forEach(function(p){
+      var w = el('div', 'pvw'), key = p.dataset.drop, off = p.classList.contains('pp-dropped'), c = el('div', 'pvc'), bar = el('div', 'pvbar');
+      box.insertBefore(c, host); c.appendChild(bar); c.appendChild(w); w.appendChild(p);
+      /* ✕ لكل صفحة (أ. محمد 2026-12-13): تحذفها من الملف، فلا تطبع ويعاد الفهرس والترقيم؛ والمحذوفة باهتة وزرها يرجعها.
+         الازرار في شريط فوق الورقة لا عليها (المطور البصري: كانت تقطع اطار الغلاف وتغطي ما قرب الحافة) */
+      if (key) {
+        w.classList.toggle('off', off);
+        if (!off) arrows(bar, key, gs);
+        var x = el('button', off ? 'pvx back' : 'pvx', off ? 'أرجعها' : '✕');
+        x.type = 'button'; x.title = off ? 'أرجع الصفحة إلى الملف' : 'احذف الصفحة من الملف';
+        x.addEventListener('click', function(){ if (drop[key]) delete drop[key]; else drop[key] = 1; paint(); });
+        bar.appendChild(x);
+      }
       var k = w.clientWidth / p.offsetWidth;
       p.style.transform = 'scale(' + k + ')';
       w.style.height = Math.ceil(p.offsetHeight * k) + 'px';
     });
     box.removeChild(host);
+    var gone = (sheets.all || sheets).length - sheets.length;
     note.textContent = S.count(entries.length, { one: 'سجل', two: 'سجلان', few: 'سجلات', many: 'سجلا' }) + ' في ' + S.count(sheets.length, { one: 'صفحة', two: 'صفحتان', few: 'صفحات', many: 'صفحة' })
-      + ' — ورق عمودي، والنماذج العرضية مدارة داخله.';
+      + ' — ورق عمودي، والنماذج العرضية مدارة داخله.'
+      + (gone ? ' وحذفت ' + S.count(gone, { one: 'صفحة', two: 'صفحتين', few: 'صفحات', many: 'صفحة' }) + ' لا تطبع.' : ' والمس ✕ على صفحة لتحذفها من الملف.');
   }
 
   /* الطباعة: اسم الملف عنوان الصفحة مدتها، وما طبع من السجلات يصير «مطبوعا» كطباعته من شاشته.
@@ -213,7 +286,9 @@
   function startPrint(){
     if (!sheets.length) return;
     if (!S.data().printOk) { location.href = 'print-settings.html?ret=bundle.html'; return; }
-    groups().forEach(function(g){ if (!off[g.t.id]) g.recs.forEach(function(r){ ShoubaRec.markPrinted(r); S.saveRec(r); }); });
+    /* السجل الذي حذفت صفحاته كلها لم يطبع، فلا يعلم «مطبوعا» */
+    var inFile = {}; sheets.forEach(function(p){ var m = /^r:(.+):\d+$/.exec(p.dataset.drop || ''); if (m) inFile[m[1]] = 1; });
+    groups().forEach(function(g){ if (!off[g.t.id]) g.recs.forEach(function(r){ if (!inFile[r.id]) return; ShoubaRec.markPrinted(r); S.saveRec(r); }); });
     var t0 = document.title, back = function(){ document.title = t0; };
     document.title = fileName();
     window.addEventListener('afterprint', back, { once: true });

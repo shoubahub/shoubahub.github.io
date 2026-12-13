@@ -11,11 +11,11 @@
 <meta name="apple-mobile-web-app-title" content="شعبة" />
 <link rel="apple-touch-icon" href="identity/assets/app-icon-approved.png" />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="identity/tokens.css?v=157" />
-<link rel="stylesheet" href="shell.css?v=157" />
-<link rel="stylesheet" href="components.css?v=157" />
-<link rel="stylesheet" href="frame.css?v=157" />
-<link rel="stylesheet" href="rec-print.css?v=157" />
+<link rel="stylesheet" href="identity/tokens.css?v=158" />
+<link rel="stylesheet" href="shell.css?v=158" />
+<link rel="stylesheet" href="components.css?v=158" />
+<link rel="stylesheet" href="frame.css?v=158" />
+<link rel="stylesheet" href="rec-print.css?v=158" />
 <style>
   /* ملف الفصل (2026-09-13، طلب المستخدم: «هل يمكن طباعة السجلات كاملة؟») — سجلات الفصل او العام في ملف واحد:
      غلاف وفهرس وترقيم متصل (ShoubaPrint.bundle)، يطبع او يحفظ PDF. تفتح من «سجلاتك».
@@ -74,15 +74,15 @@
   <div class="tabbar" data-tabs="records.html"></div>   <!-- يرسم من bindTabs (components.js)؛ وملف المعلم يضيء «المعلمون» -->
  </div></div>
 
-<script src="build.js?v=157"></script>
-<script src="refdata.js?v=157"></script>
-<script src="rec-templates.js?v=157"></script>
-<script src="rec-engine.js?v=157"></script>
-<script src="derive.js?v=157"></script>
-<script src="icons.js?v=157"></script>
-<script src="components.js?v=157"></script>
-<script src="rec-print.js?v=157"></script>
-<script src="rec-files.js?v=157"></script>
+<script src="build.js?v=158"></script>
+<script src="refdata.js?v=158"></script>
+<script src="rec-templates.js?v=158"></script>
+<script src="rec-engine.js?v=158"></script>
+<script src="derive.js?v=158"></script>
+<script src="icons.js?v=158"></script>
+<script src="components.js?v=158"></script>
+<script src="rec-print.js?v=158"></script>
+<script src="rec-files.js?v=158"></script>
 <script>
   var S = Shouba, d = S.data(), scope = 'term', off = {}, withCover = true, regCover = true, sheets = [], drop = {};   /* drop: الصفحات المحذوفة من المعاينة (مؤقت، لا يحفظ) */
   /* ?tpl=<قالب> ⟵ «اطبع السجل كاملا» من ارشيفه (2026-09-14): هذا السجل وحده وامامه صفحة تقديمه، بلا غلاف الملف
@@ -178,31 +178,43 @@
     S.save({ bundleOrder: O });
     paint();
   }
-  /* سهما الترتيب على ورقة المعاينة: لصفحة تقديم النوع، ولاول صفحة من كل سجل. وبلا صفحات تقديم: سهما النوع على اول
-     صفحة من اول سجل فيه، بعنوان «النوع» */
-  function arrows(w, key, gs){
-    var m = /^(c|r):(.+):0$/.exec(key || '');
-    if (!m) return;
+  /* سهما الترتيب على ورقة المعاينة: سهما النوع على صفحة تقديمه، فان لم تكن او حذفت فعلى اول صفحة باقية منه بعنوان
+     «النوع»؛ وسهما السجل على اول صفحة باقية منه (معاينة ١٥٧: كان حذف الغلاف او الصفحة الاولى يخفي السهمين).
+     anchors(): مفتاح الورقة ⟵ ما يحمل من سهام */
+  function anchors(pages, gs){
+    var A = {}, recT = {}, typeDone = {};
+    gs.forEach(function(g){ g.recs.forEach(function(r){ recT[r.id] = g.t.id; }); });
+    var recDone = {};
+    pages.forEach(function(p){
+      if (p.classList.contains('pp-dropped')) return;
+      var m = /^(c|r):(.+):\d+$/.exec(p.dataset.drop || '');
+      if (!m) return;
+      var a = A[p.dataset.drop] = {}, tid = m[1] === 'c' ? m[2] : recT[m[2]];
+      if (tid && !typeDone[tid]) { typeDone[tid] = 1; a.type = tid; a.typeLabel = m[1] !== 'c'; }
+      if (m[1] === 'r' && !recDone[m[2]]) { recDone[m[2]] = 1; a.rec = m[2]; }
+    });
+    return A;
+  }
+  function arrows(w, a, gs){
+    if (!a) return;
     var box = el('div', 'pvo'), add = function(kind, id, list, label){
       var i = list.indexOf(id), g = el('div', 'pvg');
       if (label) g.appendChild(el('span', 'pvl', label));
-      [[-1, '▲', 'قدّم'], [1, '▼', 'أخّر']].forEach(function(a){
-        var b = el('button', 'pvx', a[1]);
-        b.type = 'button'; b.title = a[2] + (kind === 'type' ? ' هذا النوع' : ' هذا السجل');
-        b.disabled = a[0] < 0 ? i <= 0 : i >= list.length - 1;
-        b.addEventListener('click', function(){ move(kind, id, a[0]); });
+      [[-1, '▲', 'قدّم'], [1, '▼', 'أخّر']].forEach(function(x){
+        var b = el('button', 'pvx', x[1]);
+        b.type = 'button'; b.title = x[2] + (kind === 'type' ? ' هذا النوع' : ' هذا السجل');
+        b.disabled = x[0] < 0 ? i <= 0 : i >= list.length - 1;
+        b.addEventListener('click', function(){ move(kind, id, x[0]); });
         g.appendChild(b);
       });
       box.appendChild(g);
     };
-    var types = gs.map(function(g){ return g.t.id; });
-    if (m[1] === 'c') { if (types.length > 1) add('type', m[2], types); }
-    else {
-      var g = gs.filter(function(x){ return x.recs.some(function(r){ return r.id === m[2]; }); })[0];
-      if (!g) return;
-      var ids = g.recs.map(function(r){ return r.id; });
-      if (!regCover && types.length > 1 && ids[0] === m[2]) add('type', g.t.id, types, 'النوع');
-      if (ids.length > 1) add('rec', m[2], ids, regCover || types.length < 2 ? '' : 'السجل');
+    var types = gs.map(function(g){ return g.t.id; }), both = false;
+    if (a.type && types.length > 1) { add('type', a.type, types, a.typeLabel ? 'النوع' : ''); both = a.typeLabel; }
+    if (a.rec) {
+      var g = gs.filter(function(x){ return x.recs.some(function(r){ return r.id === a.rec; }); })[0];
+      var ids = g ? g.recs.map(function(r){ return r.id; }) : [];
+      if (ids.length > 1) add('rec', a.rec, ids, both ? 'السجل' : '');
     }
     if (box.children.length) w.appendChild(box);
   }
@@ -257,6 +269,7 @@
           { who: WHO, facts: [['عدد السجلات', ShoubaPrint.ar(entries.length)]] });
         h.appendChild(s); return s;
       } : null }, host);
+    var AN = anchors(sheets.all || sheets, gs);
     (sheets.all || sheets).forEach(function(p){
       var w = el('div', 'pvw'), key = p.dataset.drop, off = p.classList.contains('pp-dropped'), c = el('div', 'pvc'), bar = el('div', 'pvbar');
       box.insertBefore(c, host); c.appendChild(bar); c.appendChild(w); w.appendChild(p);
@@ -264,7 +277,7 @@
          الازرار في شريط فوق الورقة لا عليها (المطور البصري: كانت تقطع اطار الغلاف وتغطي ما قرب الحافة) */
       if (key) {
         w.classList.toggle('off', off);
-        if (!off) arrows(bar, key, gs);
+        if (!off) arrows(bar, AN[key], gs);
         var x = el('button', off ? 'pvx back' : 'pvx', off ? 'أرجعها' : '✕');
         x.type = 'button'; x.title = off ? 'أرجع الصفحة إلى الملف' : 'احذف الصفحة من الملف';
         x.addEventListener('click', function(){ if (drop[key]) delete drop[key]; else drop[key] = 1; paint(); });

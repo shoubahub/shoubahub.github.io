@@ -1088,14 +1088,13 @@
     var docs = [], sets = [];
     /* صفحة تقديم لكل سجل (opt.regCovers — 2026-09-14): قبل اول سجل من قالبه، بسجلات قالبه كلها في الملف،
        ولها سطرها في الفهرس ورقمها في الترقيم المتصل */
-    var byTpl = {}, lastTpl = null;
+    var byTpl = {}, lastTpl = null, covers = [], at = [];
     (entries || []).forEach(function (e) { (byTpl[e.tpl.id] = byTpl[e.tpl.id] || []).push(e.rec); });
     (entries || []).forEach(function (e, i) {
       var t = e.tpl, list;
       if (opt.regCovers && t.id !== lastTpl) {
-        var rc = P.registerCover(t, byTpl[t.id], fontId);
-        host.appendChild(rc);
-        sets.push([rc]);
+        covers.push({ j: sets.length, t: t });   /* تبنى بعد السجلات: من الباقي منها بعد الحذف */
+        sets.push(null);
         docs.push({ key: 'c:' + t.id, title: t.book || t.title, orient: 'portrait', pages: 1 });
       }
       lastTpl = t.id;
@@ -1118,8 +1117,22 @@
         host.insertBefore(w, p); w.appendChild(p);
         return w;
       });
+      at[i] = sets.length;
       sets.push(list);
       docs.push({ key: 'r:' + (e.rec && e.rec.id || i), title: e.label, orient: 'portrait', pages: list.length });
+    });
+    /* صفحة التقديم تعد وتؤرخ ما بقي في الملف من سجلات نوعها: السجل الذي حذفت صفحاته كلها لا يحسب (معاينة ١٥٧: بقي
+       «عدد المحاضر ٢» بعد حذف محضر). فان حذفت كلها فبسجلات النوع كلها */
+    covers.forEach(function (c) {
+      var left = [];
+      (entries || []).forEach(function (e, i) {
+        if (e.tpl.id !== c.t.id) return;
+        var j = at[i], d = docs[j];
+        if (sets[j].some(function (p, x) { return !(opt.drop || {})[d.key + ':' + x]; })) left.push(e.rec);
+      });
+      var rc = P.registerCover(c.t, left.length ? left : byTpl[c.t.id], fontId);
+      host.appendChild(rc);
+      sets[c.j] = [rc];
     });
     /* حذف صفحات من المعاينة (أ. محمد 2026-12-13: «علامة ✕ على كل صفحة يعاينها، والحذف يغير ما يلزم من الفهرس»):
        opt.drop مفاتيح المحذوف — 'cover' و'toc:<k>' و'<مستند>:<k>' (المستند 'c:<قالب>' لصفحة التقديم و'r:<السجل>').

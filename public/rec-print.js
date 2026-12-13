@@ -1058,7 +1058,7 @@
     }
     dates.sort();
     if (d.department) mid.appendChild(el('div', 'pp-rcv-kick', 'شعبة ' + d.department));
-    mid.appendChild(el('div', 'pp-rcv-t', opt.title || tpl.title));
+    mid.appendChild(el('div', 'pp-rcv-t', opt.title || tpl.book || tpl.title));   /* اسم السجل (tpl.book) لا اسم النموذج */
     mid.appendChild(el('div', 'pp-rcv-rule'));
     if (opt.who) mid.appendChild(el('div', 'pp-rcv-who', 'المعلم: ' + P.whoLabel(opt.who)));
     else if (tpl.owner === 'teacher' && who.length === 1) mid.appendChild(el('div', 'pp-rcv-who', 'المعلم: ' + P.whoLabel(who[0])));
@@ -1096,7 +1096,7 @@
         var rc = P.registerCover(t, byTpl[t.id], fontId);
         host.appendChild(rc);
         sets.push([rc]);
-        docs.push({ key: 'c' + i, title: t.title, orient: 'portrait', pages: 1 });
+        docs.push({ key: 'c' + i, title: t.book || t.title, orient: 'portrait', pages: 1 });
       }
       lastTpl = t.id;
       var s = null;

@@ -953,13 +953,23 @@
       return c.classList.contains('pp-att') || c.classList.contains('pp-appr') || c.classList.contains('pp-pageno') || c.classList.contains('pp-head');
     });
   }
+  /* صور الفعالية وحدها في الصفحة الاخيرة (مع التوقيعات) والتقرير قبلها (2026-12-13، قرار المستخدم بعد معاينة ١٥٠: خيار ١):
+     يصغر الخط قليلا ان كفى ذلك لتجتمع الورقة في صفحة واحدة، بدل ان تنتقل الصور والتوقيعات الى الثانية */
+  function tailOnlyShots(pages) {
+    if (pages.length !== 2) return false;
+    var last = pages[1];
+    return !!last.querySelector('.pp-shots') && [].every.call(last.children, function (c) {
+      return c.classList.contains('pp-appr') || c.classList.contains('pp-pageno') || !!c.querySelector('.pp-shots');
+    });
+  }
   function drop(pages) { pages.forEach(function (p) { if (p.parentNode) p.parentNode.removeChild(p); }); }
   P.pages = function (tpl, rec, ctx, host, fontId) {
-    var pages = buildPages(tpl, rec, ctx, host, fontId, 0);
-    if (!tailOnlySigns(pages)) return pages;
+    var pages = buildPages(tpl, rec, ctx, host, fontId, 0), shots = tailOnlyShots(pages);
+    if (!shots && !tailOnlySigns(pages)) return pages;
     for (var i = 0; i < SHRINK.length; i++) {
       var tryPages = (function (pt) { drop(pages); return buildPages(tpl, rec, ctx, host, fontId, pt); })(SHRINK[i]);
       if (tryPages.length < pages.length && !tailOnlySigns(tryPages)) return tryPages;
+      if (shots && tryPages.length > 1) { pages = tryPages; continue; }   /* الصور: صفحة واحدة او الخط الكامل */
       pages = tryPages;
       if (pages.length === 1) return pages;
     }

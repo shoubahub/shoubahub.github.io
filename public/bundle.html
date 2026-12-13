@@ -26,14 +26,15 @@
   .pvw > .pp-sheet{position:absolute;top:0;right:0;transform-origin:top right}
   .pgs{display:flex;flex-direction:column;gap:12px}
   .pvw.off > .pp-sheet{opacity:.28}
-  .pvx{position:absolute;top:8px;left:8px;z-index:2;min-width:34px;height:34px;padding:0 10px;border-radius:17px;border:1px solid rgba(40,30,15,.18);
+  .pvc{display:flex;flex-direction:column;gap:6px}
+  .pvbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:34px}
+  .pvx{flex:none;white-space:nowrap;width:auto;min-width:34px;height:34px;padding:0 10px;border-radius:17px;border:1px solid rgba(40,30,15,.18);
        background:#fff;color:var(--shouba-ink);font-family:inherit;font-weight:600;font-size:15px;line-height:32px;box-shadow:0 1px 4px rgba(40,30,15,.18);cursor:pointer}
   .pvx:disabled{opacity:.35;cursor:default}
-  .pvo{position:absolute;top:8px;left:50px;z-index:2;display:flex;gap:8px}
-  .pvg{display:flex;align-items:center;gap:4px;padding:0 4px;border-radius:19px;background:rgba(255,255,255,.85)}
-  .pvo .pvx{position:static;box-shadow:none}
+  .pvo{display:flex;gap:8px}
+  .pvg{display:flex;align-items:center;gap:4px}
   .pvl{font-size:11px;font-weight:600;color:var(--shouba-label);padding:0 4px}
-  .pvw.off .pvx{font-size:13px;color:var(--shouba-navy)}
+  .pvbar .pvx.back{font-size:13px;color:var(--shouba-navy)}
   .note{font-size:12px;font-weight:600;color:var(--shouba-label);line-height:1.7}
 </style>
 </head>
@@ -257,16 +258,17 @@
         h.appendChild(s); return s;
       } : null }, host);
     (sheets.all || sheets).forEach(function(p){
-      var w = el('div', 'pvw'), key = p.dataset.drop, off = p.classList.contains('pp-dropped');
-      box.insertBefore(w, host); w.appendChild(p);
-      /* ✕ على كل صفحة (أ. محمد 2026-12-13): تحذفها من الملف، فلا تطبع ويعاد الفهرس والترقيم؛ والمحذوفة باهتة وزرها يرجعها */
+      var w = el('div', 'pvw'), key = p.dataset.drop, off = p.classList.contains('pp-dropped'), c = el('div', 'pvc'), bar = el('div', 'pvbar');
+      box.insertBefore(c, host); c.appendChild(bar); c.appendChild(w); w.appendChild(p);
+      /* ✕ لكل صفحة (أ. محمد 2026-12-13): تحذفها من الملف، فلا تطبع ويعاد الفهرس والترقيم؛ والمحذوفة باهتة وزرها يرجعها.
+         الازرار في شريط فوق الورقة لا عليها (المطور البصري: كانت تقطع اطار الغلاف وتغطي ما قرب الحافة) */
       if (key) {
         w.classList.toggle('off', off);
-        var x = el('button', 'pvx', off ? 'أرجعها' : '✕');
+        if (!off) arrows(bar, key, gs);
+        var x = el('button', off ? 'pvx back' : 'pvx', off ? 'أرجعها' : '✕');
         x.type = 'button'; x.title = off ? 'أرجع الصفحة إلى الملف' : 'احذف الصفحة من الملف';
         x.addEventListener('click', function(){ if (drop[key]) delete drop[key]; else drop[key] = 1; paint(); });
-        w.appendChild(x);
-        if (!off) arrows(w, key, gs);
+        bar.appendChild(x);
       }
       var k = w.clientWidth / p.offsetWidth;
       p.style.transform = 'scale(' + k + ')';
